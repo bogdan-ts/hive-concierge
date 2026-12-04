@@ -49,3 +49,14 @@ The dedicated Tailscale Funnel on HTTPS port 8443 is active. The API remains bou
 A request through a public relay IP resolved using public DNS verified the TLS certificate for the Funnel hostname. The published transport returned 401 for unauthenticated search, 404 for the OpenAPI route and 200 for authenticated search with the two expected demo room IDs. The local smoke command streamed the API token from the private server without printing it. This test covers public API reachability. It does not establish Agentplace outbound access on port 8443.
 
 The implementation brief was submitted to the existing Agentplace Builder project with Luna selected. The Builder displayed a running turn. The brief omitted the token and requires runtime configuration and real authenticated Preview evidence before publication.
+
+
+GitHub Actions ran the backend workflow on the initial signed source commit and reported success. The repository remains private until the customer-facing release is ready. The first Builder conversation stopped with a context-compaction error. A new conversation in the same project restarted the implementation on GPT-6 Luna with a shorter brief. The public API origin has been saved in the Preview environment settings. The API token remains unset in Agentplace.
+
+
+The longer Builder run saved integration files but was interrupted before verification. A separate short Builder run over the saved draft reported zero build errors and warnings, successful runtime health, six passing focused availability tests, and HTTP 401 from one unauthenticated request to the configured origin. This confirms Agentplace egress on port 8443. The broader Builder suite remains unverified and still references the earlier synthetic tools in a phone-specific discovery test. The authenticated Preview search and the public agent remain pending.
+
+
+Direct Preview checks passed for A2, the missing-token branch of A6, and A7. The agent asked for the missing date and time. After receiving the complete request it reported that availability could not be checked, with no fallback room cards. When asked to book and provide a confirmation number, it explained that the demo only searches and issued no confirmation. These tests do not cover timeouts from Agentplace or an authenticated room search.
+
+A fresh Home initially exposed legacy probe buttons despite the new conversational flow. A focused Builder update changed the introduction and sample action. Builder reported a clean build and healthy runtime. Direct Preview inspection confirmed the new search introduction and single sample action. The wallet showed 1,000 credits after these checks, matching the earlier observed balance. Public release and positive or empty searches through Agentplace remain gated on configuring the API token.

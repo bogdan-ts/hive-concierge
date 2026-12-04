@@ -1,0 +1,72 @@
+# Hive Concierge
+
+An unofficial engineering demo for the Agentplace assignment. The first backend slice searches synthetic meeting-room availability for The Hive Lavender. No connection to The Hive booking system, payments, emails or real reservations exists.
+
+## Requirements
+
+Node 26 LTS, pnpm 12.26.0 and Docker with Compose. `.nvmrc` and `engines` select Node 26. Dependencies are exact versions in `package.json` with a committed lockfile. PostgreSQL 19 is used consistently in Compose and Testcontainers.
+
+## Quick start: full stack
+
+```sh
+docker compose up --build -d --wait
+curl http://localhost:3000/health
+curl http://localhost:3000/ready
+```
+
+The setup service applies migrations and additive demo seeds before the API starts. Ports bind to localhost. The database password is a local fixture, never a production credential. PostgreSQL 19 starts with a new named volume. The prior PostgreSQL 17 volume remains available for an explicit export/import if you have data to keep. Stop with `docker compose down`; data remains in the named volume. Do not use `down -v` unless you intend to delete local demo data.
+
+## Local development
+
+```sh
+nvm install
+nvm use
+npm install -g pnpm@12.26.0
+pnpm install --frozen-lockfile
+docker compose up db -d --wait
+cp .env.example .env
+set -a
+. ./.env
+set +a
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+Environment variables must be exported; the application does not implicitly load `.env`. `DATABASE_URL` is required; `HOST` defaults to `127.0.0.1`, `PORT` to 3000, `LOG_LEVEL` to info. Compose explicitly binds the container process to `0.0.0.0`.
+
+## Search
+
+Use a future weekday within 90 days; this fixed example is suitable for the recorded verification date (2026-12-04).
+
+```sh
+curl -s http://localhost:3000/v1/availability/search \
+  -H 'content-type: application/json' \
+  -d '{"locationId":"hive-lavender","startsAt":"2026-12-07T09:00:00+08:00","endsAt":"2026-12-07T10:00:00+08:00","guestCount":6,"amenities":["projector"]}'
+```
+
+Expect the 8- and 14-seat demo rooms, ordered by hourly reference price (5500 and 8000 SGD cents). Every response includes a demo notice. No tax-inclusive quote is calculated in this slice.
+
+`POST /v1/availability/search` requires locationId, startsAt, endsAt and guestCount. Amenities are optional. Unknown fields, offsetless timestamps and invalid calendar dates are rejected. Starts must align to 30-minute UTC boundaries, duration must be 30 minutes to 8 hours in 30-minute increments, start must be future and end within 90 days. A whole interval must fit synthetic weekday hours, 09:00–18:00 Asia/Singapore. Holidays are not modelled. Unknown locations and unavailable criteria return 200 with an empty list. Results are capped at 50.
+
+GET `/health` is process liveness. GET `/ready` checks database access and the required migration; unavailable database/schema returns 503. GET `/openapi.json` serves the OpenAPI 3.1 contract generated from the same Zod schemas as validation. The static snapshot is in `docs/openapi.json`; refresh it with `pnpm contracts:export` after contract changes. Semantic time rules are described in the contract because JSON Schema cannot express them all.
+
+## Verification
+
+```sh
+pnpm check
+pnpm test:integration
+```
+
+`check` runs strict typechecking, ESLint, unit tests and the production build. Integration tests start a disposable PostgreSQL container and test real SQL, API behavior and concurrent conflicts. A working Docker daemon is required; tests fail rather than silently skip when it is unavailable. Never point tests at a non-disposable developer database.
+
+See [architecture](docs/architecture.md), [data sources](docs/data-sources.md), [discovery](docs/discovery.md) and [actual test results](docs/test-results.md). CI runs the same checks on GitHub Actions; no remote repository or deployment is created by this slice.
+
+## Akira deployment
+
+See [the Akira deployment profile](docs/deploy-akira.md) for a loopback-only service with bearer-protected search behind a dedicated HTTPS route. Local development uses the default `API_MODE=local`.
+
+
+## Agentplace integration
+
+Use the [delivery plan](docs/delivery-plan.md), [integration specification and acceptance cases](docs/agentplace-spec.md), and [Builder handoff](agent/builder-brief.md) to reproduce the Agentplace setup. The standalone reference adapter is typechecked and tested with the backend.

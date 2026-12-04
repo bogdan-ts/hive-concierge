@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:19.0-bookworm
+    environment:
+      POSTGRES_USER: hive
+      POSTGRES_PASSWORD: hive_local_only
+      POSTGRES_DB: hive
+    ports: ["127.0.0.1:${HIVE_DB_PORT:-54329}:5432"]
+    volumes: ["hive-data-pg19:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hive -d hive"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  setup:
+    build: .
+    environment:
+      DATABASE_URL: postgres://hive:hive_local_only@db:5432/hive
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["sh", "-c", "node dist/infrastructure/database/cli.js migrate && node dist/infrastructure/database/cli.js seed"]
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgres://hive:hive_local_only@db:5432/hive
+    ports: ["127.0.0.1:${HIVE_HTTP_PORT:-3000}:3000"]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  hive-data-pg19:

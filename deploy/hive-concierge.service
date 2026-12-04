@@ -1,0 +1,31 @@
+[Unit]
+Description=Hive Concierge Availability API
+After=postgresql@19-hive.service
+Requires=postgresql@19-hive.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/hive-concierge
+Environment=NODE_ENV=production API_MODE=agentplace HOST=127.0.0.1 PORT=3100
+EnvironmentFile=/etc/hive-concierge.env
+ExecStart=/opt/hive-concierge/node/bin/node /opt/hive-concierge/dist/server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+TasksMax=32
+MemoryMax=256M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

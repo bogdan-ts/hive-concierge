@@ -49,7 +49,7 @@ Expect the 8- and 14-seat demo rooms, ordered by hourly reference price (5500 an
 
 `POST /v1/availability/search` requires locationId, startsAt, endsAt and guestCount. Amenities are optional. Unknown fields, offsetless timestamps and invalid calendar dates are rejected. Starts must align to 30-minute UTC boundaries, duration must be 30 minutes to 8 hours in 30-minute increments, start must be future and end within 90 days. A whole interval must fit synthetic weekday hours, 09:00–18:00 Asia/Singapore. Holidays are not modelled. Unknown locations and unavailable criteria return 200 with an empty list. Results are capped at 50.
 
-GET `/health` is process liveness. GET `/ready` checks database access and the required migration; unavailable database/schema returns 503. GET `/openapi.json` serves the OpenAPI 3.1 contract generated from the same Zod schemas as validation. The static snapshot is in `docs/openapi.json`; refresh it with `pnpm contracts:export` after contract changes. Semantic time rules are described in the contract because JSON Schema cannot express them all.
+GET `/health` is process liveness. GET `/ready` checks the required migration and whether the API database role can run the availability query. It returns 503 if either check fails. GET `/openapi.json` serves the OpenAPI 3.1 contract generated from the same Zod schemas as validation. The static snapshot is in `docs/openapi.json`; refresh it with `pnpm contracts:export` after contract changes. Semantic time rules are described in the contract because JSON Schema cannot express them all.
 
 ## Verification
 
@@ -60,13 +60,12 @@ pnpm test:integration
 
 `check` runs strict typechecking, ESLint, unit tests and the production build. Integration tests start a disposable PostgreSQL container and test real SQL, API behavior and concurrent conflicts. A working Docker daemon is required; tests fail rather than silently skip when it is unavailable. Never point tests at a non-disposable developer database.
 
-See [architecture](docs/architecture.md), [data sources](docs/data-sources.md), [discovery](docs/discovery.md) and [actual test results](docs/test-results.md). CI runs the same checks on GitHub Actions; no remote repository or deployment is created by this slice.
+See [architecture](docs/architecture.md), [data sources](docs/data-sources.md), [discovery](docs/discovery.md) and [actual test results](docs/test-results.md). GitHub Actions runs the backend and reference adapter checks.
 
 ## Akira deployment
 
 See [the Akira deployment profile](docs/deploy-akira.md) for a loopback-only service with bearer-protected search behind a dedicated HTTPS route. Local development uses the default `API_MODE=local`.
 
-
 ## Agentplace integration
 
-Use the [delivery plan](docs/delivery-plan.md), [integration specification and acceptance cases](docs/agentplace-spec.md), and [Builder handoff](agent/builder-brief.md) to reproduce the Agentplace setup. The standalone reference adapter is typechecked and tested with the backend.
+Use the [delivery plan](docs/delivery-plan.md), [integration specification and acceptance cases](docs/agentplace-spec.md), and [Builder handoff](agent/builder-brief.md) to reproduce the Agentplace setup. The [public Luna agent](https://lzjtotygna1u.run.agentplace.io/) uses the API deployed on Akira. CI covers the standalone reference adapter in this repository. The published Builder tool and card renderer are maintained separately in Agentplace and were verified in Preview and in an anonymous published session. See the [technical note](docs/technical-note.md) for the verification scope.

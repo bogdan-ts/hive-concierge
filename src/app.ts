@@ -4,7 +4,10 @@ import Fastify from "fastify";
 import { ZodError } from "zod";
 import type { Pool } from "pg";
 import { searchSchema } from "./modules/availability/schema.js";
-import { searchAvailability } from "./modules/availability/search.js";
+import {
+  checkAvailabilityReadiness,
+  searchAvailability,
+} from "./modules/availability/search.js";
 function digest(value: string) {
   return createHash("sha256").update(value).digest();
 }
@@ -80,6 +83,7 @@ export function buildApp(
           `select exists (select 1 from schema_migrations where name = '001_initial.sql') as ready`,
         );
         if (!result.rows[0]?.ready) throw new Error("Schema not ready");
+        await checkAvailabilityReadiness(pool);
         return { status: "ready" };
       } catch {
         return reply.code(503).send({ status: "not_ready" });
@@ -122,17 +126,16 @@ export function buildApp(
             requestId: request.id,
           },
         });
+      const search = {
+        ...input,
+        startsAt: new Date(input.startsAt).toISOString().replace(".000Z", "Z"),
+        endsAt: new Date(input.endsAt).toISOString().replace(".000Z", "Z"),
+      };
       return {
         demo: true,
         notice: demoNotice,
-        search: {
-          ...input,
-          startsAt: new Date(input.startsAt)
-            .toISOString()
-            .replace(".000Z", "Z"),
-          endsAt: new Date(input.endsAt).toISOString().replace(".000Z", "Z"),
-        },
-        spaces: await searchAvailability(pool, input),
+        search,
+        spaces: await searchAvailability(pool, search),
       };
     },
   );

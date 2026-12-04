@@ -63,6 +63,18 @@ describe("PostgreSQL-backed HTTP API", () => {
     expect((await app.inject("/health")).json()).toEqual({ status: "ok" });
     expect((await app.inject("/ready")).statusCode).toBe(200);
   });
+  it("is not ready when the migration exists but a search table is missing", async () => {
+    await pool.query("alter table spaces rename to spaces_unavailable");
+    try {
+      expect((await app.inject("/health")).statusCode).toBe(200);
+      const ready = await app.inject("/ready");
+      expect(ready.statusCode).toBe(503);
+      expect(ready.json()).toEqual({ status: "not_ready" });
+    } finally {
+      await pool.query("alter table spaces_unavailable rename to spaces");
+    }
+    expect((await app.inject("/ready")).statusCode).toBe(200);
+  });
   it("applies migrations and seeds idempotently", async () => {
     expect(
       (await pool.query("select count(*)::int as count from spaces")).rows[0]
@@ -111,16 +123,21 @@ describe("PostgreSQL-backed HTTP API", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().spaces).toEqual([]);
   });
-  it("interprets equivalent UTC and Singapore offsets equally", async () => {
-    expect(
-      (
-        await search({
-          startsAt: "2026-12-07T01:00:00Z",
-          endsAt: "2026-12-07T02:00:00Z",
-        })
-      ).json(),
-    ).toEqual((await search()).json());
-  });
+  it.each(["Z", "+16:00"])(
+    "returns the same search results for equivalent instants expressed as %s",
+    async (offset) => {
+      const hour = offset === "Z" ? 1 : 17;
+      const timestamp = (h: number) =>
+        `2026-12-07T${String(h).padStart(2, "0")}:00:00${offset}`;
+      const response = await search({
+        startsAt: timestamp(hour),
+        endsAt: timestamp(hour + 1),
+      });
+      const singapore = await search();
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual(singapore.json());
+    },
+  );
   it("includes a booking ending at closing time", async () =>
     expect(
       (

@@ -8,9 +8,7 @@ export interface AvailableSpace {
   hourlyRateMinor: number;
   currency: "SGD";
 }
-export async function searchAvailability(pool: Pool, input: SearchInput) {
-  const result = await pool.query<AvailableSpace>(
-    `
+const availabilityQuery = `
     select s.id, s.name, s.capacity, s.amenities,
            s.hourly_rate_minor as "hourlyRateMinor", s.currency
     from spaces s
@@ -27,7 +25,16 @@ export async function searchAvailability(pool: Pool, input: SearchInput) {
         and r.period && tstzrange($2::timestamptz, $3::timestamptz, '[)')
       )
     order by s.hourly_rate_minor, s.capacity, s.id
-    limit 50`,
+`;
+
+export async function checkAvailabilityReadiness(pool: Pool) {
+  // PostgreSQL still resolves relations and checks privileges with LIMIT 0.
+  await pool.query(availabilityQuery + "limit 0", [null, null, null, null, []]);
+}
+
+export async function searchAvailability(pool: Pool, input: SearchInput) {
+  const result = await pool.query<AvailableSpace>(
+    availabilityQuery + "limit 50",
     [
       input.locationId,
       input.startsAt,

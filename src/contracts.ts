@@ -62,6 +62,8 @@ export const openapi = {
     "/ready": {
       get: {
         summary: "Database and migration readiness",
+        description:
+          "Checks the required migration and access to the availability query.",
         responses: {
           "200": {
             description: "Ready",

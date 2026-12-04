@@ -1,6 +1,6 @@
 # Hive Concierge technical note
 
-Draft pending verification of the published agent and final submission links.
+The [published Luna agent](https://lzjtotygna1u.run.agentplace.io/) was verified in a fresh anonymous session. The source repository is currently private.
 
 ## Customer experience
 
@@ -10,10 +10,12 @@ Finding a room takes more than reading a room list. A visitor needs to know whet
 
 Agentplace and Luna interpret the conversation and render the result. A server-side tool calls a single Fastify search endpoint using a bearer token. The tool validates the card fields before returning them to Luna. PostgreSQL supplies the room and time data and determines availability. The backend validates offset-bearing timestamps and checks business hours in Singapore time. It represents occupancy as half-open intervals and excludes overlapping active reservations. A database constraint enforces that invariant even when independent attempts race. This release exposes only search, so visitors cannot create or modify reservations.
 
-The backend runs on Akira. Fastify binds to loopback, PostgreSQL uses a Unix socket, and the API database role has read-only access to the tables it needs. Local development uses Docker Compose and disposable PostgreSQL integration tests. The test suite verifies request authentication, positive and empty searches, overlap behavior and database conflicts. The reference tool has also been exercised against the private deployment. These checks cover the backend and tool transport. The published Agentplace experience still needs its own verification.
+The backend runs on Akira. Fastify binds to loopback, PostgreSQL uses a Unix socket, and the API database role has read-only access to the tables it needs. Local development uses Docker Compose and disposable PostgreSQL integration tests. The test suite verifies request authentication, positive and empty searches, overlap behavior and database conflicts. The reference tool has also been exercised against the private deployment. These checks cover the backend and tool transport. In anonymous published use, the agent returned the two expected room IDs and reference rates. The empty state passed in Preview.
 
 ## Platform observations and production changes
 
-The Builder probe reported that Luna could make a server-side REST call with a custom header and carry a selected room identifier into a subsequent turn. Action metadata was marked `untrusted_context_only`, and the model authored the next rendered properties. That makes the platform suitable for search and read-only room discussion. A commercial booking would need independent proof of customer authorization. Preview also did not establish how published server secrets are configured or inherited. Confirm that behavior separately from the Preview checks.
+The first authenticated Preview request returned HTTP 200 but showed an unavailable state because the Builder adapter expected `rooms` where the API returned `spaces`. The fix explicitly maps the API response into the card contract, with regression tests for populated and empty lists.
+
+The Builder probe reported that Luna could make a server-side REST call with a custom header and carry a selected room identifier into a subsequent turn. Action metadata was marked `untrusted_context_only`, and the model authored the next rendered properties. That makes the platform suitable for search and read-only room discussion. A commercial booking would need independent proof of customer authorization. The published search succeeded with the server-side credentials configured in Preview. The test establishes that the published tool could use the credentials for this deployment, without relying on an assumption about how future publishes inherit them.
 
 For production, I would integrate the business's authorized inventory provider, make prices and tax rules authoritative, and add monitoring, abuse controls and recoverable backups. I would introduce short-lived reservation intents only with trusted confirmation. An intent would bind the room, time and price server-side; a database transaction would recheck availability and return the existing reservation on a retry. The same database exclusion invariant would prevent conflicting writes.

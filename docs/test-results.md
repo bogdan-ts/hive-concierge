@@ -60,3 +60,12 @@ The longer Builder run saved integration files but was interrupted before verifi
 Direct Preview checks passed for A2, the missing-token branch of A6, and A7. The agent asked for the missing date and time. After receiving the complete request it reported that availability could not be checked, with no fallback room cards. When asked to book and provide a confirmation number, it explained that the demo only searches and issued no confirmation. These tests do not cover timeouts from Agentplace or an authenticated room search.
 
 A fresh Home initially exposed legacy probe buttons despite the new conversational flow. A focused Builder update changed the introduction and sample action. Builder reported a clean build and healthy runtime. Direct Preview inspection confirmed the new search introduction and single sample action. The wallet showed 1,000 credits after these checks, matching the earlier observed balance. Public release and positive or empty searches through Agentplace remain gated on configuring the API token.
+
+
+## Authenticated Preview and public release
+
+The Preview environment confirmed saving the API token without exposing its value. Preview initially opened blank; a clean Builder build restarted the runtime. The first authenticated search returned HTTP 200 at the API but the agent showed the unavailable state. Builder diagnosed a response-shape mismatch: the HTTP contract returns top-level `spaces`, while the Builder tool expected `rooms`. The fix maps `spaces` to the card renderer's `rooms` result. The Builder reported seven focused tests passing, including the actual wire shape and an empty list, and a clean build.
+
+Authenticated Preview returned `lavender-8` at SGD 55/hour and `lavender-14` at SGD 80/hour before GST for six guests requiring a projector. Changing the party to 99 returned the empty state without fixture cards.
+
+The agent was published with public visibility, sign-in off and duplication off at [the public agent](https://lzjtotygna1u.run.agentplace.io/). In a clean Chrome Incognito window the site opened without login and returned both expected room IDs and rates for the same request. This verifies usable credentials in the published runtime and real end-to-end search. The anonymous empty-result check and source visibility change could not be verified after the browser control session disconnected. The source repository remains private.

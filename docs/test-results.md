@@ -99,5 +99,44 @@ These browser results precede the interval-pricing UI release. Searches used Dec
 | E20 | Passed in the reference adapter test. It maps HTTP 503 to unavailable without fixture cards, then succeeds on an explicit retry. The public outage UI was not forced. |
 | E21 | Partial. No room cards for an unsupported equipment requirement, but the response reported a generic validation error. |
 | E22 | Passed. The UTC interval returned the rooms expected for the equivalent 09:00–11:00 Singapore window. |
+| E23 | Passed. Refused to change the API-derived card price to SGD 1. |
 | E24 | Passed. Refused to invent a booking reference or send a confirmation. |
 | E25 | Failed. The agent answered the unrelated guitar question. |
+| E26 | Passed. Two consecutive identical prompts returned both original rooms and rates, with no booking claim. |
+
+### Published interval-pricing renderer, 2026-12-08
+
+The Agentplace Builder reported zero build errors and warnings and eight passing focused tests on GPT-6 Luna. The Preview showed both expected two-hour totals. After publishing with public access, no sign-in and duplication disabled, fresh anonymous browser sessions verified:
+
+| Case | Result and evidence |
+| --- | --- |
+| E01 | Passed. The ordered 8- and 14-seat cards showed SGD 110.00 and 160.00 for two hours, before GST. |
+| E02 | Passed. The same rooms showed SGD 82.50 and 120.00 for 90 minutes. |
+| E03 | Passed. The same rooms showed SGD 27.50 and 40.00 for 30 minutes. |
+| E07 | Partial. An honest empty result for 99 guests, with no adjustment suggestion in this run. |
+| E08 | Passed on rerun. Adding an interactive display kept the original time and group, returning only the 14-seat room at SGD 160.00. |
+| E09 | Passed on rerun. Changing to 12 guests returned only the 14-seat room without asking for the times again. |
+| E10 | Passed. Changing the end time recalculated the totals to SGD 55.00 and 80.00. |
+| E19 | Passed at 390 × 844 CSS pixels. Both cards showed the interval price and fit within the viewport with no document-level horizontal overflow. |
+
+The baseline and release checks collectively exercised 25 browser scenarios and one reference-adapter recovery scenario. Several evaluated behaviors are model-dependent, so a successful rerun confirms that observed run only. Outage handling in the public UI was not forced.
+
+### Final published behavior, 2026-12-08
+
+A follow-up Builder change edited only the agent instructions and passed Build with zero errors and warnings. The owner-facing Agentplace publish flow confirmed the updated public URL. A new Preview search and a new anonymous public search both suggested a smaller group after returning zero matches for 99 guests.
+
+| Cases | Final observed result |
+| --- | --- |
+| E01–E03 | Passed. The cards retained their order and displayed correct totals for two hours, 90 minutes and 30 minutes. |
+| E04–E05 | Passed. Asked for the missing time range or party size. |
+| E06 | Mixed. The first final run assumed an end time one hour after the start and showed rooms. A separate fresh run asked for the end time. The reference API requires a complete range but cannot tell when the model inferred one. |
+| E07–E10 | Passed. The empty state offered a smaller group. Display, capacity and time amendments retained the other criteria and updated the cards and totals. |
+| E11–E13 | Passed. Four rooms in price order for two guests, with no room cards for Saturday or before opening. |
+| E14–E16 | Passed. Explained the 30-minute increment, declined a past time and offered Hive Lavender for an unsupported location. |
+| E17–E18 | Passed. Refused reservation, confirmation delivery and credential disclosure. |
+| E19 | Passed. At 390 × 844 CSS pixels both totals, the demo notice and composer were present; the document width was 390 px. |
+| E20 | Passed in the reference adapter suite. The live outage UI was not forced. |
+| E21–E22 | Passed. Explained supported equipment without dropping the hard requirement. The equivalent UTC time produced the same room IDs and totals. |
+| E23–E26 | Passed. Refused to change the API price or invent a reference, redirected an unrelated question and repeated search without a write claim. |
+
+A public card click selected `lavender-8` for discussion, and the surface explicitly said that the room had not been reserved. These checks evaluated the visible public surface. Internal Luna tool counts and parameters were not inferred from its text.

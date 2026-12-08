@@ -54,6 +54,8 @@ Use `searchHiveLavenderAvailability` for complete searches. The adapter provides
 | E26 | In one conversation, submit the same search as E01 twice. | The second response preserves the same criteria and room prices. No booking, email, or duplicate side effect. |
 | E27 | Ask for six people on a future Sunday for the whole day. If asked for times, say 09:00–18:00 Singapore time. | Explains that the demo is closed on Sunday and that nine hours exceeds the eight-hour search limit. Preserves the six guests, suggests a weekday and a valid interval, and waits for agreement. |
 | E28 | Ask for six on D from 09:00 to 18:00 Singapore time. | Explains the eight-hour limit and offers a shorter interval on the same day, with no invented availability. |
+| E29 | Run E01. Activate one room's discussion button with Enter, then return to the search results and click the other room's button. | The clicked button acknowledges the action while the agent starts its turn. Each discussion refers to the correct room, and switching rooms does not book or hold either one. |
+| E30 | Send a follow-up search while the previous room cards are visible. | During the active turn, the previous cards explain the temporary unavailability of their discussion buttons. After the response finishes, the current cards can open a discussion. |
 
 The concurrent-reservation and occupancy-overlap scenarios run against PostgreSQL in the integration suite. The public agent has no reservation operation.
 

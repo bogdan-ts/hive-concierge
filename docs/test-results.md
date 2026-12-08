@@ -152,3 +152,9 @@ A public card click selected `lavender-8` for discussion, and the surface explic
 - Agentplace Builder changed the agent instructions and passed Build with zero errors and warnings. The Preview explained the weekday rule and eight-hour maximum for a Sunday 09:00–18:00 request.
 - After publication, a fresh anonymous session reported both constraints for December 13, kept the six guests, and proposed Monday, December 14, 09:00–17:00. After agreement, the two rooms showed SGD 440 and SGD 640 before GST.
 - A nine-hour Monday request explained the duration limit and offered a shorter period on the same day. The usual two-hour weekday request still returned SGD 110 and SGD 160 before GST.
+
+### Room discussion button, 2026-12-08
+
+Agentplace Build reported zero errors and warnings, and Preview opened the selected room discussion. In a fresh anonymous published session, a follow-up search left the previous cards visible with both buttons disabled and the message “Available when the current response finishes.” The new result's button enabled when the turn finished. Enter opened the 14-seat room and a mouse click from the previous search results opened the 8-seat room. Both controls showed “Opening discussion…” while the action was in progress. Each resulting turn referenced the selected room; the search and discussion remained read-only.
+
+One initial natural-language search misclassified December 14 as past relative to December 8. An explicit restatement of the dates recovered the search. The button checks used the resulting API-backed cards.

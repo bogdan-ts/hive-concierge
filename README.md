@@ -1,21 +1,21 @@
 # Hive Concierge
 
-An unofficial engineering demo for the Agentplace assignment. Search synthetic meeting-room availability for The Hive Lavender and confirm a test booking in the browser. No connection to The Hive booking system, payments, emails or real reservations exists.
+Hive Concierge is an unofficial The Hive Lavender demo built with Agentplace and Luna. You can search synthetic meeting-room availability, compare interval prices and book a demo slot in chat or in a browser form.
 
 ## Try the demo
 
 1. Open the [published Hive Concierge agent](https://lzjtotygna1u.run.agentplace.io/).
 2. Ask: “Find a room for six with a projector at Hive Lavender next weekday from 9 to 11 am Singapore time.” If it asks for a date, provide a future weekday.
-3. Compare the 8- and 14-seat results, then ask for an interactive display. To see an empty result, ask for 99 guests in the same time window.
+3. Compare the prices and send **book 8 seat room** if that room appears. The response shows a demo booking reference. To try amending criteria first, ask for an interactive display.
 
 The [deployed availability API](https://vmi3257013.taila9f1a0.ts.net:8443/v1/availability/search) accepts authenticated POST requests from the Agentplace server. Run the API locally to try it directly without a token.
 
 ```mermaid
 flowchart LR
   Visitor --> Agentplace["Agentplace UI and Luna"]
-  Agentplace --> Tool["Server-side search tool"]
-  Tool -->|"HTTPS + bearer"| API["Fastify: validation and price"]
-  API -->|"Read-only SQL via Unix socket"| DB["PostgreSQL: inventory and occupancy"]
+  Agentplace --> Tool["Server-side search and booking tools"]
+  Tool -->|"HTTPS + bearer"| API["Fastify: price, availability and confirmation"]
+  API -->|"SQL via Unix socket"| DB["PostgreSQL: inventory and occupancy"]
 ```
 
 ## Demo booking

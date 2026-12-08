@@ -84,7 +84,7 @@ describe("PostgreSQL-backed HTTP API", () => {
     expect(
       (await pool.query("select count(*)::int as count from schema_migrations"))
         .rows[0].count,
-    ).toBe(2);
+    ).toBe(3);
   });
   it("returns ordered capacity and amenity matches satisfying the response contract", async () => {
     const response = await search();
@@ -522,6 +522,49 @@ describe("Browser demo bookings", () => {
       await pool.query(
         "update spaces set hourly_rate_minor = 5500 where id = 'lavender-8'",
       );
+    }
+  });
+});
+
+describe("Authenticated Agentplace demo booking", () => {
+  it("rejects anonymous and changed quotes, and replays a confirmed request", async () => {
+    const apiToken = "c".repeat(64);
+    const published = buildApp(pool, {
+      apiToken,
+      demoBooking: true,
+      now: () => Date.parse("2026-12-04T00:00:00Z"),
+    });
+    const selection = {
+      requestId: "68eac206-f581-47ec-a50c-79ec5918d46b",
+      sessionKey: "a".repeat(64),
+      spaceId: "lavender-8",
+      startsAt: body.startsAt,
+      endsAt: body.endsAt,
+      guestCount: 6,
+      totalAmountMinor: 5500,
+    };
+    function book(patch: Partial<typeof selection> = {}, authorized = true) {
+      return published.inject({
+        method: "POST",
+        url: "/v1/demo/book",
+        payload: { ...selection, ...patch },
+        headers: authorized ? { authorization: `Bearer ${apiToken}` } : {},
+      });
+    }
+    try {
+      expect((await book({}, false)).statusCode).toBe(401);
+      expect((await book({ totalAmountMinor: 1 })).statusCode).toBe(409);
+      const [first, retry] = await Promise.all([book(), book()]);
+      expect(first.statusCode).toBe(200);
+      expect(retry.json()).toEqual(first.json());
+      expect(first.json().reference).toMatch(/^[0-9a-f-]{36}$/);
+      expect((await book({ guestCount: 7 })).statusCode).toBe(409);
+      expect((await book({ sessionKey: "b".repeat(64) })).statusCode).toBe(409);
+      expect((await pool.query("select id from reservations")).rowCount).toBe(
+        1,
+      );
+    } finally {
+      await published.close();
     }
   });
 });

@@ -1,8 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { openapi } from "./contracts.js";
+import { chatBookingSchema, openapi } from "./contracts.js";
 import Fastify from "fastify";
 import { ZodError } from "zod";
 import type { Pool } from "pg";
+import { bookFromAgent } from "./modules/demo-booking/booking.js";
 import { registerDemoBooking } from "./modules/demo-booking/routes.js";
 import { searchSchema } from "./modules/availability/schema.js";
 import {
@@ -92,7 +93,11 @@ export function buildApp(
           "select count(*) = cardinality($1::text[]) as ready from schema_migrations where name = any($1)",
           [
             demoBooking
-              ? ["001_initial.sql", "002_demo_booking_intents.sql"]
+              ? [
+                  "001_initial.sql",
+                  "002_demo_booking_intents.sql",
+                  "003_chat_booking_idempotency.sql",
+                ]
               : ["001_initial.sql"],
           ],
         );
@@ -109,47 +114,86 @@ export function buildApp(
   }
   const expectedToken =
     options.apiToken && digest(`Bearer ${options.apiToken}`);
+  const authenticateAndLimit: import("fastify").onRequestAsyncHookHandler =
+    async (request, reply) => {
+      if (!expectedToken) return;
+      const authorization = request.headers.authorization ?? "";
+      if (!timingSafeEqual(digest(authorization), expectedToken)) {
+        return reply
+          .header("www-authenticate", "Bearer")
+          .code(401)
+          .send({
+            error: {
+              code: "UNAUTHORIZED",
+              message: "Valid bearer token required",
+              requestId: request.id,
+            },
+          });
+      }
+      const time = now();
+      if (time >= windowEndsAt) {
+        windowEndsAt = time + searchWindowMs;
+        windowRequests = 0;
+      }
+      if (windowRequests >= searchesPerWindow) {
+        return reply
+          .header(
+            "retry-after",
+            String(Math.ceil((windowEndsAt - time) / 1000)),
+          )
+          .code(429)
+          .send({
+            error: {
+              code: "RATE_LIMITED",
+              message: "Search limit reached. Try again shortly.",
+              requestId: request.id,
+            },
+          });
+      }
+      windowRequests += 1;
+    };
+  if (demoBooking && expectedToken) {
+    app.post(
+      "/v1/demo/book",
+      { onRequest: authenticateAndLimit },
+      async (request, reply) => {
+        const { startsAt, endsAt, guestCount, ...choice } =
+          chatBookingSchema.parse(request.body);
+        const input = searchSchema.parse({
+          locationId: "hive-lavender",
+          startsAt,
+          endsAt,
+          guestCount,
+        });
+        const time = now();
+        if (
+          Date.parse(input.startsAt) <= time ||
+          Date.parse(input.endsAt) > time + 90 * 86400000
+        ) {
+          return reply.code(400).send({
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Search must be in the future and end within 90 days",
+              requestId: request.id,
+            },
+          });
+        }
+        const result = await bookFromAgent(pool, input, choice, now);
+        if (result.status === "confirmed")
+          return { demo: true, reference: result.reference };
+        return reply.code(409).send({
+          error: {
+            code: "BOOKING_CONFLICT",
+            message: "Room availability or price changed",
+            requestId: request.id,
+          },
+        });
+      },
+    );
+  }
   app.post(
     "/v1/availability/search",
-    {
-      onRequest: async (request, reply) => {
-        if (!expectedToken) return;
-        const authorization = request.headers.authorization ?? "";
-        if (!timingSafeEqual(digest(authorization), expectedToken)) {
-          return reply
-            .header("www-authenticate", "Bearer")
-            .code(401)
-            .send({
-              error: {
-                code: "UNAUTHORIZED",
-                message: "Valid bearer token required",
-                requestId: request.id,
-              },
-            });
-        }
-        const time = now();
-        if (time >= windowEndsAt) {
-          windowEndsAt = time + searchWindowMs;
-          windowRequests = 0;
-        }
-        if (windowRequests >= searchesPerWindow) {
-          return reply
-            .header(
-              "retry-after",
-              String(Math.ceil((windowEndsAt - time) / 1000)),
-            )
-            .code(429)
-            .send({
-              error: {
-                code: "RATE_LIMITED",
-                message: "Search limit reached. Try again shortly.",
-                requestId: request.id,
-              },
-            });
-        }
-        windowRequests += 1;
-      },
-    },
+    { onRequest: authenticateAndLimit },
     async (request, reply) => {
       const input = searchSchema.parse(request.body);
       const time = now();

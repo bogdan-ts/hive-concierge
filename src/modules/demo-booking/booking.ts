@@ -124,3 +124,62 @@ export async function confirmDemoIntent(
     client.release();
   }
 }
+
+export async function bookFromAgent(
+  pool: Pool,
+  input: SearchInput,
+  choice: {
+    requestId: string;
+    sessionKey: string;
+    spaceId: string;
+    totalAmountMinor: number;
+  },
+  now: () => number,
+) {
+  const digest = sessionDigest(choice.sessionKey);
+  const find = async () =>
+    (
+      await pool.query<Intent>(
+        `select id, space_id, space_name, starts_at, ends_at, guest_count, total_amount_minor, expires_at, reservation_id
+     from demo_booking_intents where session_digest = $1 and chat_request_id = $2`,
+        [digest, choice.requestId],
+      )
+    ).rows[0];
+  let intent = await find();
+  if (!intent) {
+    const space = (await searchAvailability(pool, input)).find(
+      (entry) => entry.id === choice.spaceId,
+    );
+    if (space?.totalAmountMinor === choice.totalAmountMinor) {
+      await pool.query(
+        `insert into demo_booking_intents
+           (session_digest, space_id, space_name, starts_at, ends_at, guest_count, total_amount_minor, expires_at, chat_request_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         on conflict (session_digest, chat_request_id) do nothing`,
+        [
+          digest,
+          space.id,
+          space.name,
+          input.startsAt,
+          input.endsAt,
+          input.guestCount,
+          space.totalAmountMinor,
+          new Date(now() + 15 * 60_000),
+          choice.requestId,
+        ],
+      );
+    }
+    intent = await find();
+  }
+  if (
+    !intent ||
+    intent.space_id !== choice.spaceId ||
+    +intent.starts_at !== Date.parse(input.startsAt) ||
+    +intent.ends_at !== Date.parse(input.endsAt) ||
+    intent.guest_count !== input.guestCount ||
+    intent.total_amount_minor !== choice.totalAmountMinor
+  ) {
+    return { status: "conflict" } as const;
+  }
+  return confirmDemoIntent(pool, intent.id, choice.sessionKey, now);
+}

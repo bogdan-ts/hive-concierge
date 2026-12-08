@@ -1,5 +1,15 @@
 import { z } from "zod";
 import { searchSchema } from "./modules/availability/schema.js";
+export const chatBookingSchema = z.strictObject({
+  requestId: z.uuid(),
+  sessionKey: z.string().regex(/^[a-f0-9]{64}$/),
+  spaceId: z.string().regex(/^[a-z0-9-]{1,80}$/),
+  startsAt: z.iso.datetime({ offset: true, precision: 0 }),
+  endsAt: z.iso.datetime({ offset: true, precision: 0 }),
+  guestCount: z.number().int().min(1).max(100),
+  totalAmountMinor: z.number().int().positive().max(8_000_000),
+});
+
 export const searchResponseSchema = z.strictObject({
   demo: z.literal(true),
   notice: z.string(),
@@ -89,6 +99,55 @@ export const openapi = {
                 ),
               },
             },
+          },
+        },
+      },
+    },
+    "/v1/demo/book": {
+      post: {
+        summary: "Confirm a demo booking from the trusted Agentplace server",
+        description:
+          "Enabled with the deployed demo booking profile. The adapter must verify the raw customer command and selection before calling this operation.",
+        security: [{ agentplaceToken: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": { schema: jsonSchema(chatBookingSchema) },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Confirmed or replayed demo booking",
+            content: {
+              "application/json": {
+                schema: jsonSchema(
+                  z.strictObject({
+                    demo: z.literal(true),
+                    reference: z.uuid(),
+                  }),
+                ),
+              },
+            },
+          },
+          "400": {
+            description: "Invalid request",
+            content: { "application/json": { schema: error } },
+          },
+          "401": {
+            description: "Bearer token required",
+            content: { "application/json": { schema: error } },
+          },
+          "409": {
+            description: "Price, availability or selection changed",
+            content: { "application/json": { schema: error } },
+          },
+          "429": {
+            description: "Authenticated request limit reached",
+            content: { "application/json": { schema: error } },
+          },
+          "503": {
+            description: "Temporarily unavailable",
+            content: { "application/json": { schema: error } },
           },
         },
       },

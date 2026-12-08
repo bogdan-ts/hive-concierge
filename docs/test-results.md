@@ -164,3 +164,9 @@ One initial natural-language search misclassified December 14 as past relative t
 - Release `801ac56` passed strict typecheck, lint and build, 33 unit tests, and 38 PostgreSQL integration tests. New checks cover link prefill without a write, browser binding, repeat confirmation, expiration, a changed price, and concurrent claims for the same room.
 - Akira applied the additive migration and enabled the browser flow. The form returned 200; anonymous JSON search returned 401, and the public readiness route returned 404. The Tailscale routes remained unchanged.
 - Agentplace Build passed with zero errors and warnings. In a fresh anonymous published session, the selected eight-seat room produced a clickable review link for six guests at 16:00–17:00 Singapore time. The browser form preserved those values, showed SGD 55 before GST and displayed a PostgreSQL reference after explicit confirmation. The verification booking was removed to free the test interval.
+
+### Compact selection and booking action
+
+- Builder reported zero build errors and warnings and 12 passing focused tests. Preview and the published agent replaced three room cards with a compact eight-seat selection showing an SGD 55 before-GST total.
+- In the anonymous published session, Enter on Show room options restored the four-, eight- and fourteen-seat cards without adding a turn. Hide room options collapsed the list again.
+- In that release, “book it” presented one primary review link. Clicking it opened the existing demo form with the selected room, time and three guests. The UI check stopped at the review form.

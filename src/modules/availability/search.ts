@@ -43,5 +43,10 @@ export async function searchAvailability(pool: Pool, input: SearchInput) {
       input.amenities,
     ],
   );
-  return result.rows;
+  const halfHours =
+    (Date.parse(input.endsAt) - Date.parse(input.startsAt)) / 1_800_000;
+  return result.rows.map((space) => ({
+    ...space,
+    totalAmountMinor: Math.floor((space.hourlyRateMinor * halfHours + 1) / 2),
+  }));
 }

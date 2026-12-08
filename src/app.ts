@@ -11,6 +11,9 @@ import {
 function digest(value: string) {
   return createHash("sha256").update(value).digest();
 }
+const searchWindowMs = 60_000;
+const searchesPerWindow = 60;
+
 export const demoNotice =
   "Unofficial demo. Availability is synthetic. Prices are reference hourly rates before GST. No real booking is made.";
 export function buildApp(
@@ -21,6 +24,9 @@ export function buildApp(
     apiToken?: string | undefined;
   } = {},
 ) {
+  const now = options.now ?? Date.now;
+  let windowEndsAt = 0;
+  let windowRequests = 0;
   const app = Fastify({
     logger: options.logLevel
       ? {
@@ -110,14 +116,35 @@ export function buildApp(
               },
             });
         }
+        const time = now();
+        if (time >= windowEndsAt) {
+          windowEndsAt = time + searchWindowMs;
+          windowRequests = 0;
+        }
+        if (windowRequests >= searchesPerWindow) {
+          return reply
+            .header(
+              "retry-after",
+              String(Math.ceil((windowEndsAt - time) / 1000)),
+            )
+            .code(429)
+            .send({
+              error: {
+                code: "RATE_LIMITED",
+                message: "Search limit reached. Try again shortly.",
+                requestId: request.id,
+              },
+            });
+        }
+        windowRequests += 1;
       },
     },
     async (request, reply) => {
       const input = searchSchema.parse(request.body);
-      const now = (options.now ?? Date.now)();
+      const time = now();
       if (
-        Date.parse(input.startsAt) <= now ||
-        Date.parse(input.endsAt) > now + 90 * 86400000
+        Date.parse(input.startsAt) <= time ||
+        Date.parse(input.endsAt) > time + 90 * 86400000
       )
         return reply.code(400).send({
           error: {

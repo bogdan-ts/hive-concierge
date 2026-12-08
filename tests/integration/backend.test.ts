@@ -93,6 +93,22 @@ describe("PostgreSQL-backed HTTP API", () => {
     expect(data.spaces[0]?.hourlyRateMinor).toBe(5500);
     expect(data.demo).toBe(true);
   });
+  it("prorates a 90-minute interval and rounds a half cent up", async () => {
+    await pool.query(
+      "update spaces set hourly_rate_minor = 5501 where id = 'lavender-8'",
+    );
+    try {
+      const response = await search({ endsAt: "2026-12-07T10:30:00+08:00" });
+      const data = searchResponseSchema.parse(response.json());
+      expect(
+        data.spaces.map(({ totalAmountMinor }) => totalAmountMinor),
+      ).toEqual([8252, 12000]);
+    } finally {
+      await pool.query(
+        "update spaces set hourly_rate_minor = 5500 where id = 'lavender-8'",
+      );
+    }
+  });
   it("filters individual amenities", async () =>
     expect(
       (await search({ amenities: ["display"] }))
@@ -325,6 +341,37 @@ describe("Agentplace deployment profile", () => {
           config,
         ),
       ).toMatchObject({ status: "ok", spaces: [] });
+    } finally {
+      await published.close();
+    }
+  });
+
+  it("limits only authenticated searches and resets the limit at the window boundary", async () => {
+    const token = Buffer.alloc(32, 21).toString("hex");
+    let time = Date.parse("2026-12-04T00:00:00Z");
+    const published = buildApp(pool, { apiToken: token, now: () => time });
+    const request = {
+      method: "POST" as const,
+      url: "/v1/availability/search",
+      payload: body,
+    };
+    const authenticated = {
+      ...request,
+      headers: { authorization: `Bearer ${token}` },
+    };
+    try {
+      for (let index = 0; index < 60; index += 1) {
+        expect((await published.inject(request)).statusCode).toBe(401);
+        expect((await published.inject(authenticated)).statusCode).toBe(200);
+      }
+      time += 59_001;
+      const limited = await published.inject(authenticated);
+      expect(limited.statusCode).toBe(429);
+      expect(limited.headers["retry-after"]).toBe("1");
+      expect(limited.json().error.code).toBe("RATE_LIMITED");
+      expect((await published.inject(request)).statusCode).toBe(401);
+      time += 999;
+      expect((await published.inject(authenticated)).statusCode).toBe(200);
     } finally {
       await published.close();
     }

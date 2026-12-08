@@ -11,6 +11,7 @@ type RoomCard = {
   capacity: number;
   amenities: string[];
   hourlyRateMinor: number;
+  totalAmountMinor: number;
   currency: "SGD";
 };
 
@@ -43,12 +44,29 @@ function roomCard(value: unknown): RoomCard | undefined {
     !Array.isArray(value.amenities) ||
     !value.amenities.every((amenity: unknown) => typeof amenity === "string") ||
     !isPositiveInteger(value.hourlyRateMinor) ||
+    !isPositiveInteger(value.totalAmountMinor) ||
     value.currency !== "SGD"
   ) {
     return undefined;
   }
-  const { id, name, capacity, amenities, hourlyRateMinor, currency } = value;
-  return { id, name, capacity, amenities, hourlyRateMinor, currency };
+  const {
+    id,
+    name,
+    capacity,
+    amenities,
+    hourlyRateMinor,
+    totalAmountMinor,
+    currency,
+  } = value;
+  return {
+    id,
+    name,
+    capacity,
+    amenities,
+    hourlyRateMinor,
+    totalAmountMinor,
+    currency,
+  };
 }
 
 function resultFromBody(body: unknown): ToolResult {

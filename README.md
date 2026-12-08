@@ -2,6 +2,22 @@
 
 An unofficial engineering demo for the Agentplace assignment. The first backend slice searches synthetic meeting-room availability for The Hive Lavender. No connection to The Hive booking system, payments, emails or real reservations exists.
 
+## Try the demo
+
+1. Open the [published Hive Concierge agent](https://lzjtotygna1u.run.agentplace.io/).
+2. Ask: “Find a room for six with a projector at Hive Lavender next weekday from 9 to 11 am Singapore time.” If it asks for a date, provide a future weekday.
+3. Compare the 8- and 14-seat results, then ask for an interactive display. To see an empty result, ask for 99 guests in the same time window.
+
+The [deployed availability API](https://vmi3257013.taila9f1a0.ts.net:8443/v1/availability/search) accepts authenticated POST requests from the Agentplace server. Run the API locally to try it directly without a token.
+
+```mermaid
+flowchart LR
+  Visitor --> Agentplace["Agentplace UI and Luna"]
+  Agentplace --> Tool["Server-side search tool"]
+  Tool -->|"HTTPS + bearer"| API["Fastify: validation and price"]
+  API -->|"Read-only SQL via Unix socket"| DB["PostgreSQL: inventory and occupancy"]
+```
+
 ## Requirements
 
 Node 26 LTS, pnpm 12.26.0 and Docker with Compose. `.nvmrc` and `engines` select Node 26. Dependencies are exact versions in `package.json` with a committed lockfile. PostgreSQL 19 is used consistently in Compose and Testcontainers.
@@ -37,17 +53,35 @@ Environment variables must be exported; the application does not implicitly load
 
 ## Search
 
-Use a future weekday within 90 days; this fixed example is suitable for the recorded verification date (2026-12-04).
+This example picks the next weekday in Singapore and searches 09:00–11:00 local time. Run it after starting the local API.
 
 ```sh
-curl -s http://localhost:3000/v1/availability/search \
-  -H 'content-type: application/json' \
-  -d '{"locationId":"hive-lavender","startsAt":"2026-12-07T09:00:00+08:00","endsAt":"2026-12-07T10:00:00+08:00","guestCount":6,"amenities":["projector"]}'
+node --input-type=module <<'JS'
+const offset = 8 * 60 * 60 * 1000;
+const date = new Date(Date.now() + offset);
+do {
+  date.setUTCDate(date.getUTCDate() + 1);
+} while ([0, 6].includes(date.getUTCDay()));
+const day = date.toISOString().slice(0, 10);
+const response = await fetch("http://localhost:3000/v1/availability/search", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({
+    locationId: "hive-lavender",
+    startsAt: day + "T09:00:00+08:00",
+    endsAt: day + "T11:00:00+08:00",
+    guestCount: 6,
+    amenities: ["projector"],
+  }),
+});
+console.log(await response.text());
+if (!response.ok) process.exitCode = 1;
+JS
 ```
 
-Expect the 8- and 14-seat demo rooms, ordered by hourly reference price (5500 and 8000 SGD cents). Every response includes a demo notice. No tax-inclusive quote is calculated in this slice.
+Expect the 8- and 14-seat rooms, with 2-hour totals of SGD 110 and SGD 160 before GST. The API returns hourly and interval amounts as integer SGD cents. It prorates by 30-minute slots and rounds half cents up.
 
-`POST /v1/availability/search` requires locationId, startsAt, endsAt and guestCount. Amenities are optional. Unknown fields, offsetless timestamps and invalid calendar dates are rejected. Starts must align to 30-minute UTC boundaries, duration must be 30 minutes to 8 hours in 30-minute increments, start must be future and end within 90 days. A whole interval must fit synthetic weekday hours, 09:00–18:00 Asia/Singapore. Holidays are not modelled. Unknown locations and unavailable criteria return 200 with an empty list. Results are capped at 50.
+`POST /v1/availability/search` requires locationId, startsAt, endsAt and guestCount. Amenities are optional. Unknown fields, offsetless timestamps and invalid calendar dates are rejected. Starts must align to 30-minute UTC boundaries, duration must be 30 minutes to 8 hours in 30-minute increments, start must be future and end within 90 days. A whole interval must fit synthetic weekday hours, 09:00–18:00 Asia/Singapore. Holidays are not modelled. Unknown locations and unavailable criteria return 200 with an empty list. Results are capped at 50. The deployed API allows 60 authenticated searches per process in a 60-second window, returning 429 with `Retry-After` on exhaustion.
 
 GET `/health` is process liveness. GET `/ready` checks the required migration and whether the API database role can run the availability query. It returns 503 if either check fails. GET `/openapi.json` serves the OpenAPI 3.1 contract generated from the same Zod schemas as validation. The static snapshot is in `docs/openapi.json`; refresh it with `pnpm contracts:export` after contract changes. Semantic time rules are described in the contract because JSON Schema cannot express them all.
 
@@ -68,4 +102,4 @@ See [the Akira deployment profile](docs/deploy-akira.md) for a loopback-only ser
 
 ## Agentplace integration
 
-Use the [delivery plan](docs/delivery-plan.md), [integration specification and acceptance cases](docs/agentplace-spec.md), and [Builder handoff](agent/builder-brief.md) to reproduce the Agentplace setup. The [public Luna agent](https://lzjtotygna1u.run.agentplace.io/) uses the API deployed on Akira. CI covers the standalone reference adapter in this repository. The published Builder tool and card renderer are maintained separately in Agentplace and were verified in Preview and in an anonymous published session. See the [technical note](docs/technical-note.md) for the verification scope.
+Use the [delivery plan](docs/delivery-plan.md), [integration specification and acceptance cases](docs/agentplace-spec.md), and [Builder handoff](agent/builder-brief.md) to reproduce the Agentplace setup. The [public Luna agent](https://lzjtotygna1u.run.agentplace.io/) uses the API deployed on Akira. CI covers the standalone reference adapter in this repository. The published Builder tool and card renderer are maintained separately in Agentplace and were verified in Preview and in an anonymous published session. See the [technical note](docs/technical-note.md), [evaluation cases](tests/evaluations/README.md), and [threat model](docs/threat-model.md).

@@ -14,6 +14,7 @@ const room = {
   capacity: 8,
   amenities: ["projector", "wifi"],
   hourlyRateMinor: 5500,
+  totalAmountMinor: 5500,
   currency: "SGD",
 };
 
@@ -82,6 +83,29 @@ describe("Agentplace search adapter", () => {
     },
   );
 
+  it("recovers on a later search after upstream unavailability", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({ internal: "private" }, { status: 503 }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ demo: true, notice, spaces: [room] }),
+      );
+    const setup = { ...config, fetcher };
+
+    expect(await searchHiveLavenderAvailability(input, setup)).toEqual({
+      status: "unavailable",
+    });
+    expect(await searchHiveLavenderAvailability(input, setup)).toEqual({
+      status: "ok",
+      demo: true,
+      notice,
+      spaces: [room],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it("maps an aborted request to unavailable", async () => {
     const fetcher = async () => {
       throw new DOMException("Aborted", "TimeoutError");
@@ -93,6 +117,7 @@ describe("Agentplace search adapter", () => {
 
   it.each([
     { demo: true, notice, spaces: [{ ...room, hourlyRateMinor: "5500" }] },
+    { demo: true, notice, spaces: [{ ...room, totalAmountMinor: 0 }] },
     { demo: false, notice, spaces: [room] },
     { demo: true, notice: "", spaces: [room] },
   ])("rejects an invalid successful response", async (body) => {

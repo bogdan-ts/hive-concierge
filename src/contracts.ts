@@ -10,7 +10,14 @@ export const searchResponseSchema = z.strictObject({
       name: z.string(),
       capacity: z.number().int(),
       amenities: z.array(z.string()),
-      hourlyRateMinor: z.number().int(),
+      hourlyRateMinor: z.number().int().positive(),
+      totalAmountMinor: z
+        .number()
+        .int()
+        .positive()
+        .describe(
+          "Reference total for the requested interval, before GST, in SGD cents.",
+        ),
       currency: z.literal("SGD"),
     }),
   ),
@@ -91,7 +98,7 @@ export const openapi = {
         security: [{ agentplaceToken: [] }, {}],
         summary: "Search synthetic availability",
         description:
-          "Explicit timezone offset required. Future start aligned to 30 minutes UTC; duration 30 minutes to 8 hours in 30-minute increments; end within 90 days. Entire interval must fit one local business day. Unknown locations yield an empty list. Maximum 50 results. Rates are before GST, not quotes or holds. Agentplace mode requires a bearer token and exposes only this operation.",
+          "Explicit timezone offset required. Future start aligned to 30 minutes UTC; duration 30 minutes to 8 hours in 30-minute increments; end within 90 days. Entire interval must fit one local business day. Unknown locations yield an empty list. Maximum 50 results. Hourly rates and interval totals are before GST. Totals round half up to the nearest cent. Agentplace mode requires a bearer token and exposes only this operation.",
         requestBody: {
           required: true,
           content: { "application/json": { schema: jsonSchema(searchSchema) } },
@@ -105,6 +112,17 @@ export const openapi = {
           },
           "401": {
             description: "Missing or invalid bearer token in Agentplace mode",
+            content: { "application/json": { schema: error } },
+          },
+          "429": {
+            description:
+              "Authenticated search limit reached in Agentplace mode",
+            headers: {
+              "Retry-After": {
+                description: "Seconds until the current limit window ends",
+                schema: { type: "integer", minimum: 1 },
+              },
+            },
             content: { "application/json": { schema: error } },
           },
           ...Object.fromEntries(

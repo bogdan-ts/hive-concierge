@@ -1,6 +1,6 @@
 # Hive Concierge
 
-An unofficial engineering demo for the Agentplace assignment. The first backend slice searches synthetic meeting-room availability for The Hive Lavender. No connection to The Hive booking system, payments, emails or real reservations exists.
+An unofficial engineering demo for the Agentplace assignment. Search synthetic meeting-room availability for The Hive Lavender and confirm a test booking in the browser. No connection to The Hive booking system, payments, emails or real reservations exists.
 
 ## Try the demo
 

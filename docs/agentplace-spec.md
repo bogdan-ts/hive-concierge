@@ -8,7 +8,7 @@ The tool calls the availability API once per complete search. Render verified to
 
 The demo searches weekdays from 09:00 to 18:00 Singapore time and accepts intervals of up to eight hours. When a request falls on a weekend or exceeds eight hours, explain the applicable rules and offer a valid alternative. Keep the guest count and equipment, and ask before changing the date or interval. If the end time or duration is missing, ask for it.
 
-The interval total is derived from the hourly rate and rounded to cents by the backend. Booking, binding quotes, payments, scheduling writes and customer information collection are outside this release.
+The interval total is derived from the hourly rate and rounded to cents by the backend. The search tool cannot create a booking. The separate browser flow records demo reservations without collecting customer information or taking payments.
 
 ## Browser booking handoff
 

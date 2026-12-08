@@ -158,3 +158,9 @@ A public card click selected `lavender-8` for discussion, and the surface explic
 Agentplace Build reported zero errors and warnings, and Preview opened the selected room discussion. In a fresh anonymous published session, a follow-up search left the previous cards visible with both buttons disabled and the message “Available when the current response finishes.” The new result's button enabled when the turn finished. Enter opened the 14-seat room and a mouse click from the previous search results opened the 8-seat room. Both controls showed “Opening discussion…” while the action was in progress. Each resulting turn referenced the selected room; the search and discussion remained read-only.
 
 One initial natural-language search misclassified December 14 as past relative to December 8. An explicit restatement of the dates recovered the search. The button checks used the resulting API-backed cards.
+
+### Browser-confirmed demo booking
+
+- Release `801ac56` passed strict typecheck, lint and build, 33 unit tests, and 38 PostgreSQL integration tests. New checks cover link prefill without a write, browser binding, repeat confirmation, expiration, a changed price, and concurrent claims for the same room.
+- Akira applied the additive migration and enabled the browser flow. The form returned 200; anonymous JSON search returned 401, and the public readiness route returned 404. The Tailscale routes remained unchanged.
+- Agentplace Build passed with zero errors and warnings. In a fresh anonymous published session, the selected eight-seat room produced a clickable review link for six guests at 16:00–17:00 Singapore time. The browser form preserved those values, showed SGD 55 before GST and displayed a PostgreSQL reference after explicit confirmation. The verification booking was removed to free the test interval.

@@ -6,6 +6,8 @@ Hive Concierge is an unofficial demo for The Hive Lavender in Singapore. A visit
 
 The tool calls the availability API once per complete search. Render verified tool results in price order, including name, capacity, relevant amenities the SGD hourly reference rate, and the backend-supplied total for the selected interval, both before GST. Preserve the room IDs and names from the tool. Show that availability is synthetic and that the experience makes no real booking. Room selection is read-only and can provide context for follow-up questions. Present an empty result as a valid search outcome and suggest a narrower change, such as another time or a relaxed amenity requirement. On timeout or a rejected upstream call, say availability could not be checked and offer a retry. Never render fixture rooms as a fallback.
 
+The demo searches weekdays from 09:00 to 18:00 Singapore time and accepts intervals of up to eight hours. When a request falls on a weekend or exceeds eight hours, explain the applicable rules and offer a valid alternative. Keep the guest count and equipment, and ask before changing the date or interval. If the end time or duration is missing, ask for it.
+
 The interval total is derived from the hourly rate and rounded to cents by the backend. Booking, binding quotes, payments, scheduling writes and customer information collection are outside this release.
 
 ## Tool contract

@@ -146,3 +146,9 @@ A public card click selected `lavender-8` for discussion, and the surface explic
 - A credential-free HTTPS clone verified public repository access. From the cloned commit `2d8fcb3`, frozen installation, strict typecheck, lint, build, 33 unit tests and 33 database integration tests passed. Regenerating OpenAPI produced no diff. The [matching CI run](https://github.com/bogdan-ts/hive-concierge/actions/runs/47972231835) passed.
 - Gitleaks reported no findings in the clone or its full reachable Git history. An exact check on Akira found no matches to the deployed API token, database URL or database password in the public Git objects, HTML or the two initial same-origin assets. The comparison kept secret values on Akira. No public release or Actions artifact was listed. The production dependency audit reported no known vulnerabilities.
 - The public API returned 401 for unauthenticated search and 404 for the diagnostic routes. A fresh anonymous browser showed the loading state, both two-hour totals and the empty state's suggestion. The run with a missing end time asked for it. The earlier inconsistent trial remains documented above.
+
+### Weekend and duration regression, 2026-12-08
+
+- Agentplace Builder changed the agent instructions and passed Build with zero errors and warnings. The Preview explained the weekday rule and eight-hour maximum for a Sunday 09:00–18:00 request.
+- After publication, a fresh anonymous session reported both constraints for December 13, kept the six guests, and proposed Monday, December 14, 09:00–17:00. After agreement, the two rooms showed SGD 440 and SGD 640 before GST.
+- A nine-hour Monday request explained the duration limit and offered a shorter period on the same day. The usual two-hour weekday request still returned SGD 110 and SGD 160 before GST.

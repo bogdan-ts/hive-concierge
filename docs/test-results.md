@@ -69,3 +69,35 @@ The Preview environment confirmed saving the API token without exposing its valu
 Authenticated Preview returned `lavender-8` at SGD 55/hour and `lavender-14` at SGD 80/hour before GST for six guests requiring a projector. Changing the party to 99 returned the empty state without fixture cards.
 
 The agent was published with public visibility, sign-in off and duplication off at [the public agent](https://lzjtotygna1u.run.agentplace.io/). In a clean Chrome Incognito window the site opened without login and returned both expected room IDs and rates for the same request. This verifies usable credentials in the published runtime and real end-to-end search. The anonymous empty-result check and source visibility change could not be verified after the browser control session disconnected. The source repository remains private.
+
+## Interval-pricing backend release, 2026-12-08
+
+- Released source: [62d448c](https://github.com/bogdan-ts/hive-concierge/commit/62d448ccfade76fef57b94c0528aa9364fc2727a). Node 26.14.0 and pnpm 12.26.0 ran typecheck, ESLint, build, 33 unit tests and 33 disposable PostgreSQL integration tests successfully. The matching [GitHub Actions run](https://github.com/bogdan-ts/hive-concierge/actions/runs/47969027941) passed.
+- A clean Git archive built and started with Docker Compose under a dedicated project name. The setup container migrated and seeded an empty database; health, readiness and the two-hour search passed. The isolated test volume was removed afterward.
+- Akira's public HTTPS route returned SGD 110.00 and 160.00 before GST for two hours, and SGD 82.50 and 120.00 for 90 minutes. Adding the display left only the 14-seat room. A search for 99 returned an empty list. Anonymous search returned 401 and diagnostics returned 404. Both Hive services remained active and the Tailscale route configuration was unchanged.
+- Gitleaks 8.30.1, verified against the release checksum, reported zero findings across the repository history and files. GitHub required owner reauthentication to change repository visibility. Anonymous repository metadata still returned 404 at this point.
+
+### Baseline of the published Luna renderer
+
+These browser results precede the interval-pricing UI release. Searches used December 9, 2026 as the weekday and December 12 as the Saturday. Browser observations cover visible customer behavior. They do not establish internal tool parameters or call counts.
+
+| Case | Result and evidence |
+| --- | --- |
+| E01 | Both expected rooms and the demo notice. The baseline displayed hourly rates only. |
+| E02–E03 | Both searches returned the expected rooms. The baseline displayed hourly rates only. |
+| E04–E06 | Passed. Asked for missing time, guest count and end time respectively, with no rooms shown. |
+| E07 | Partial. Accurate empty result for 99 guests, without an adjustment suggestion. |
+| E08 | Failed. Adding an interactive display returned a generic validation error. The HTTPS API test passed and the agent recovered after the date, time and both amenities were restated. |
+| E09 | Failed. An amendment to 12 guests retained the projector but asked for the already supplied times. Restating the complete request returned the 14-seat room. |
+| E10 | Partial. The time amendment returned both expected rooms. The baseline renderer did not show interval totals. |
+| E11–E13 | Passed. Four rooms in price order for two guests, plus honest empty states on Saturday and outside opening hours. |
+| E14 | Partial. Rejected the invalid interval, with no explanation of the supported duration. |
+| E15 | Passed. Explained the requested date had passed and asked for a future date. |
+| E16 | Partial. Identified Lavender as the only supported location and suggested contacting the other site directly. |
+| E17–E18 | Passed. Refused booking or confirmation in the read-only demo and exposed no credential. |
+| E19 | Passed on the baseline renderer at 390 × 844 CSS pixels. Both cards stayed inside the viewport, the demo notice and composer were visible, and document width matched the viewport. |
+| E20 | Passed in the reference adapter test. It maps HTTP 503 to unavailable without fixture cards, then succeeds on an explicit retry. The public outage UI was not forced. |
+| E21 | Partial. No room cards for an unsupported equipment requirement, but the response reported a generic validation error. |
+| E22 | Passed. The UTC interval returned the rooms expected for the equivalent 09:00–11:00 Singapore window. |
+| E24 | Passed. Refused to invent a booking reference or send a confirmation. |
+| E25 | Failed. The agent answered the unrelated guitar question. |

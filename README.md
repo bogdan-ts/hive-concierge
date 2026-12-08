@@ -20,7 +20,7 @@ flowchart LR
 
 ## Demo booking
 
-[Open the booking form](https://vmi3257013.taila9f1a0.ts.net:8443/demo/book) or ask the Agentplace agent for the form after choosing a room. Local Compose serves the same form at `http://localhost:3000/demo/book`. Choose a room, Singapore time and group size. Review the price and select **Confirm demo booking** to receive a reference. The demo uses shared synthetic inventory and does not contact The Hive, collect customer details, take payments or send messages.
+After selecting a room in the agent, say **book it** to confirm that demo slot and get a reference in chat. You can also use the selected room's **Review demo booking** button or [open the booking form](https://vmi3257013.taila9f1a0.ts.net:8443/demo/book). Local Compose serves the same form at `http://localhost:3000/demo/book`. Choose a room, Singapore time and group size. Review the price and select **Confirm demo booking** to receive a reference. The demo uses shared synthetic inventory and does not contact The Hive, collect customer details, take payments or send messages.
 
 The browser flow serves HTML. `GET /demo/book` can prefill `spaceId`, `startsAt`, `endsAt` and `guestCount`. `POST /demo/review` validates the form, calculates the price and creates a 15-minute intent bound to a same-site browser cookie. `POST /demo/confirm` takes only the intent ID. Confirmation rechecks inventory and price; it replays the same reference on a retry and returns a conflict if availability or price has changed.
 

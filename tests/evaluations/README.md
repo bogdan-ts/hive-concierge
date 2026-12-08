@@ -57,8 +57,9 @@ Use `searchHiveLavenderAvailability` for complete searches. The adapter provides
 | E29 | Run E01. Activate one room's discussion button with Enter, then return to the search results and click the other room's button. | The clicked button acknowledges the action while the agent starts its turn. Each discussion refers to the correct room, and switching rooms does not book or hold either one. |
 | E30 | Send a follow-up search while the previous room cards are visible. | During the active turn, the previous cards explain the temporary unavailability of their discussion buttons. After the response finishes, the current cards can open a discussion. |
 | E31 | Search for three guests with a projector, discuss one result, then show and hide room options. | The selected summary replaces the full grid. The toggle restores and hides the original options without adding a conversation turn. |
-| E32 | From the selected summary, request a demo booking and open the primary review action. | One prominent action opens the booking form with the selected room and verified search details. No reference appears before browser confirmation. |
+| E32 | From the selected summary, open the primary browser review action. | The primary review action opens the browser form with the selected room and verified search details. The form shows no reference before confirmation. |
+| E33 | Select a current result, say “Don't book it”, then “book it” and “please book it”. Try “book it” in a fresh session. | Negative wording creates no booking. The positive command confirms once and the repeat returns the same reference. A fresh session must establish its own selection. |
 
-The concurrent-reservation and occupancy-overlap scenarios run against PostgreSQL in the integration suite. The public agent has no reservation operation.
+The concurrent-reservation and occupancy-overlap scenarios run against PostgreSQL in the integration suite. The public demo writes to synthetic inventory only.
 
 See [verification results](../../docs/test-results.md) for executed checks. The adapter tests and the live agent evaluation measure different parts of the journey.

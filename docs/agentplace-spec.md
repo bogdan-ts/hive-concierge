@@ -12,7 +12,9 @@ The interval total is derived from the hourly rate and rounded to cents by the b
 
 ## Browser booking handoff
 
-The selected room card presents a primary **Review demo booking** action. It opens the [demo booking form](https://vmi3257013.taila9f1a0.ts.net:8443/demo/book) with the selected room and any verified search details. The web form validates the fields, shows the price and requires explicit browser confirmation. The agent cannot execute this confirmation or issue a reference. Search and room discussion remain read-only.
+The selected room card presents a primary **Review demo booking** action. It opens the [demo booking form](https://vmi3257013.taila9f1a0.ts.net:8443/demo/book) with the selected room and any verified search details. The web form validates the fields, shows the price and requires explicit browser confirmation. The agent cannot execute this browser confirmation. Search and room discussion remain read-only.
+
+For an explicit booking command in chat, the server-side tool reads the current user message from the Agentplace run state and matches it against an allowlist. It accepts no model-supplied fields and uses only the selected room from the latest verified session search. The bearer-protected endpoint rechecks price and availability and returns a reference only after confirmation. A stale or missing selection requires a fresh selection or browser review.
 
 ## Tool contract
 

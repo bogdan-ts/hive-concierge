@@ -170,3 +170,9 @@ One initial natural-language search misclassified December 14 as past relative t
 - Builder reported zero build errors and warnings and 12 passing focused tests. Preview and the published agent replaced three room cards with a compact eight-seat selection showing an SGD 55 before-GST total.
 - In the anonymous published session, Enter on Show room options restored the four-, eight- and fourteen-seat cards without adding a turn. Hide room options collapsed the list again.
 - In that release, “book it” presented one primary review link. Clicking it opened the existing demo form with the selected room, time and three guests. The UI check stopped at the review form.
+
+### Explicit demo booking in chat
+
+- Release `60307c4` passed 33 unit and 39 PostgreSQL integration tests. The deployed route required a bearer token, returned the same reference on replay and rejected a changed request.
+- Agentplace Build completed with zero errors and warnings and reported 43 passing focused tests. Preview and the anonymous published version confirmed an eight-seat booking after the standalone “book it” command and returned the existing reference for “please book it.”
+- In the published session, “Don't book it” returned price information without booking. A different session asked for a fresh search and selection. The two test bookings were verified in PostgreSQL and removed to free their slots.

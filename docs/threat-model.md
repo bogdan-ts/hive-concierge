@@ -12,3 +12,8 @@ The public visitor and Luna can supply search criteria. The Agentplace server ow
 | Personal data or sensitive logs | The workflow requests only time, room criteria and group size. The API does not log bodies, secrets or session IDs. | Visitors can still type personal information into Agentplace. The production rollout would need retention and deletion rules. |
 
 Before production, add edge and per-caller quotas, monitoring and secret rotation, separate tenant authorization, and test recovery from backups. A write workflow would also require trusted confirmation, transaction-level idempotency and a backend-authoritative booking provider.
+
+
+## Demo booking extension
+
+The browser form can write only to the synthetic inventory. Agentplace supplies a prefill link and receives no browser session credential or confirmation capability. Review creates a 15-minute intent with a hashed cookie binding. A different browser cannot confirm the intent. The origin uses a same-site cookie, a hidden intent ID, and a server-authoritative room, interval and price. The process caps form traffic separately from search. Duplicate confirmations reuse the linked reservation; PostgreSQL arbitrates conflicting writes. Anonymous visitors share the synthetic inventory, so they can occupy demo intervals. Commercial use needs customer authentication, tenant quotas, audit and data-retention controls.

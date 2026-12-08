@@ -56,6 +56,7 @@ afterAll(async () => {
   if (container) await container.stop();
 });
 beforeEach(async () => {
+  await pool.query("delete from demo_booking_intents");
   await pool.query("delete from reservations");
 });
 describe("PostgreSQL-backed HTTP API", () => {
@@ -83,7 +84,7 @@ describe("PostgreSQL-backed HTTP API", () => {
     expect(
       (await pool.query("select count(*)::int as count from schema_migrations"))
         .rows[0].count,
-    ).toBe(1);
+    ).toBe(2);
   });
   it("returns ordered capacity and amenity matches satisfying the response contract", async () => {
     const response = await search();
@@ -408,6 +409,119 @@ describe("Agentplace deployment profile", () => {
       }
     } finally {
       await published.close();
+    }
+  });
+});
+
+describe("Browser demo bookings", () => {
+  const details = {
+    spaceId: "lavender-8",
+    startsAt: "2026-12-07T09:00",
+    endsAt: "2026-12-07T10:30",
+    guestCount: "6",
+  };
+  function form(url: string, fields: Record<string, string>, cookie?: string) {
+    return {
+      method: "POST" as const,
+      url,
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        ...(cookie ? { cookie } : {}),
+      },
+      payload: new URLSearchParams(fields).toString(),
+    };
+  }
+  async function review(target = app) {
+    const response = await target.inject(form("/demo/review", details));
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toMatch(/82\.50/);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    const cookie = String(response.headers["set-cookie"]).split(";")[0]!;
+    const intentId = response.body.match(
+      /name="intentId" value="([a-f0-9-]+)"/,
+    )?.[1];
+    expect(intentId).toBeDefined();
+    return { cookie, intentId: intentId! };
+  }
+  it("loads a prefilled form without creating a review or reservation", async () => {
+    const query = new URLSearchParams({
+      spaceId: "lavender-8",
+      startsAt: body.startsAt,
+      endsAt: body.endsAt,
+      guestCount: "6",
+    });
+    const response = await app.inject("/demo/book?" + query);
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('value="lavender-8" selected');
+    expect(response.body).toContain('value="2026-12-07T09:00"');
+    expect(
+      (await pool.query("select id from demo_booking_intents")).rowCount,
+    ).toBe(0);
+    expect((await pool.query("select id from reservations")).rowCount).toBe(0);
+  });
+  it("requires the originating browser and commits exactly once on concurrent retries", async () => {
+    const { intentId, cookie } = await review();
+    const other = await review();
+    expect((await pool.query("select id from reservations")).rowCount).toBe(0);
+    expect(
+      (await app.inject(form("/demo/confirm", { intentId }, other.cookie)))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (await app.inject(form("/demo/confirm", { intentId }))).statusCode,
+    ).toBe(404);
+    const [first, retry] = await Promise.all(
+      [1, 2].map(() => app.inject(form("/demo/confirm", { intentId }, cookie))),
+    );
+    expect(first!.statusCode).toBe(200);
+    expect(retry!.body).toEqual(first!.body);
+    expect(first!.body).toContain("Demo booking confirmed");
+    expect((await pool.query("select id from reservations")).rowCount).toBe(1);
+    expect(
+      (await search()).json().spaces.map((space: { id: string }) => space.id),
+    ).toEqual(["lavender-14"]);
+  });
+  it("confirms only one of two competing reviews for the same room and time", async () => {
+    const first = await review();
+    const second = await review();
+    const responses = await Promise.all(
+      [first, second].map(({ intentId, cookie }) =>
+        app.inject(form("/demo/confirm", { intentId }, cookie)),
+      ),
+    );
+    expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([
+      200, 409,
+    ]);
+    expect((await pool.query("select id from reservations")).rowCount).toBe(1);
+  });
+  it("rejects an expired review", async () => {
+    let time = Date.parse("2026-12-04T00:00:00Z");
+    const timed = buildApp(pool, { now: () => time });
+    try {
+      const { intentId, cookie } = await review(timed);
+      time += 15 * 60_000;
+      expect(
+        (await timed.inject(form("/demo/confirm", { intentId }, cookie)))
+          .statusCode,
+      ).toBe(410);
+    } finally {
+      await timed.close();
+    }
+  });
+  it("rejects a price change between review and confirmation", async () => {
+    const { intentId, cookie } = await review();
+    await pool.query(
+      "update spaces set hourly_rate_minor = 5600 where id = 'lavender-8'",
+    );
+    try {
+      expect(
+        (await app.inject(form("/demo/confirm", { intentId }, cookie)))
+          .statusCode,
+      ).toBe(409);
+    } finally {
+      await pool.query(
+        "update spaces set hourly_rate_minor = 5500 where id = 'lavender-8'",
+      );
     }
   });
 });

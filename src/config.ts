@@ -6,6 +6,7 @@ const schema = z
       .string()
       .regex(/^[a-f0-9]{64}$/)
       .optional(),
+    ENABLE_DEMO_BOOKING: z.enum(["true", "false"]).default("false"),
     DATABASE_URL: z.url().refine((v) => /^postgres(ql)?:/.test(v)),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     HOST: z.string().default("127.0.0.1"),

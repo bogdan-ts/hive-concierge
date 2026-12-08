@@ -5,6 +5,8 @@ const config = readConfig();
 const pool = createPool(config.DATABASE_URL);
 const app = buildApp(pool, {
   logLevel: config.LOG_LEVEL,
+  demoBooking:
+    config.API_MODE === "local" || config.ENABLE_DEMO_BOOKING === "true",
   apiToken:
     config.API_MODE === "agentplace" ? config.AGENTPLACE_API_TOKEN : undefined,
 });

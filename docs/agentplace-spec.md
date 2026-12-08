@@ -10,6 +10,10 @@ The demo searches weekdays from 09:00 to 18:00 Singapore time and accepts interv
 
 The interval total is derived from the hourly rate and rounded to cents by the backend. Booking, binding quotes, payments, scheduling writes and customer information collection are outside this release.
 
+## Browser booking handoff
+
+For a booking request, provide the [demo booking form](https://vmi3257013.taila9f1a0.ts.net:8443/demo/book). The link may prefill verified search details and a selected room. The web form validates the fields, shows the price and requires explicit browser confirmation. The agent cannot execute this confirmation or issue a reference. Search and room discussion remain read-only.
+
 ## Tool contract
 
 Tool name: `searchHiveLavenderAvailability`. Use the existing custom tool mechanism from the validated REST probe. The platform-specific registration follows the actual Builder project interfaces. The reference adapter in [search-availability.ts](../agent/search-availability.ts) uses standard TypeScript and Fetch. It does not depend on an Agentplace SDK.

@@ -32,7 +32,10 @@ export async function checkAvailabilityReadiness(pool: Pool) {
   await pool.query(availabilityQuery + "limit 0", [null, null, null, null, []]);
 }
 
-export async function searchAvailability(pool: Pool, input: SearchInput) {
+export async function searchAvailability(
+  pool: Pick<Pool, "query">,
+  input: SearchInput,
+) {
   const result = await pool.query<AvailableSpace>(
     availabilityQuery + "limit 50",
     [

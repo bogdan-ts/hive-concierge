@@ -3,6 +3,7 @@ import { openapi } from "./contracts.js";
 import Fastify from "fastify";
 import { ZodError } from "zod";
 import type { Pool } from "pg";
+import { registerDemoBooking } from "./modules/demo-booking/routes.js";
 import { searchSchema } from "./modules/availability/schema.js";
 import {
   checkAvailabilityReadiness,
@@ -22,6 +23,7 @@ export function buildApp(
     now?: () => number;
     logLevel?: string;
     apiToken?: string | undefined;
+    demoBooking?: boolean | undefined;
   } = {},
 ) {
   const now = options.now ?? Date.now;
@@ -80,13 +82,19 @@ export function buildApp(
       },
     }),
   );
+  const demoBooking = options.demoBooking ?? options.apiToken === undefined;
   if (options.apiToken === undefined) {
     app.get("/openapi.json", async () => openapi);
     app.get("/health", async () => ({ status: "ok" }));
     app.get("/ready", async (_request, reply) => {
       try {
         const result = await pool.query<{ ready: boolean }>(
-          `select exists (select 1 from schema_migrations where name = '001_initial.sql') as ready`,
+          "select count(*) = cardinality($1::text[]) as ready from schema_migrations where name = any($1)",
+          [
+            demoBooking
+              ? ["001_initial.sql", "002_demo_booking_intents.sql"]
+              : ["001_initial.sql"],
+          ],
         );
         if (!result.rows[0]?.ready) throw new Error("Schema not ready");
         await checkAvailabilityReadiness(pool);
@@ -95,6 +103,9 @@ export function buildApp(
         return reply.code(503).send({ status: "not_ready" });
       }
     });
+  }
+  if (demoBooking) {
+    registerDemoBooking(app, pool, now, options.apiToken !== undefined);
   }
   const expectedToken =
     options.apiToken && digest(`Bearer ${options.apiToken}`);

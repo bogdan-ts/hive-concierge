@@ -70,7 +70,7 @@ export const openapi = {
       get: {
         summary: "Database and migration readiness",
         description:
-          "Checks the required migration and access to the availability query.",
+          "Checks the enabled migrations and access to the availability query.",
         responses: {
           "200": {
             description: "Ready",
@@ -98,7 +98,7 @@ export const openapi = {
         security: [{ agentplaceToken: [] }, {}],
         summary: "Search synthetic availability",
         description:
-          "Explicit timezone offset required. Future start aligned to 30 minutes UTC; duration 30 minutes to 8 hours in 30-minute increments; end within 90 days. Entire interval must fit one local business day. Unknown locations yield an empty list. Maximum 50 results. Hourly rates and interval totals are before GST. Totals round half up to the nearest cent. Agentplace mode requires a bearer token and exposes only this operation.",
+          "Explicit timezone offset required. Future start aligned to 30 minutes UTC; duration 30 minutes to 8 hours in 30-minute increments; end within 90 days. Entire interval must fit one local business day. Unknown locations yield an empty list. Maximum 50 results. Hourly rates and interval totals are before GST. Totals round half up to the nearest cent. Agentplace mode requires a bearer token for this JSON operation. The separate browser booking flow is documented in the README.",
         requestBody: {
           required: true,
           content: { "application/json": { schema: jsonSchema(searchSchema) } },

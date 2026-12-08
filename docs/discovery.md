@@ -2,6 +2,8 @@
 
 Sources: supplied ChatGPT conversation “Agentplace take-home assignment” and the third Builder verification report supplied by the project owner on 2026-12-04. These are reported Preview executions and source observations, not Agentplace tests performed from this repository.
 
+This page records the pre-release discovery phase. See the [execution record](test-results.md) for the later deployment and public verification.
+
 ## Reported executed in Preview
 
 - The configured `gpt-6-luna` called fixed Postman Echo GET and POST probes, receiving HTTP 200 with the expected marker and header. This did not access Hive inventory.
@@ -15,7 +17,7 @@ Sources: supplied ChatGPT conversation “Agentplace take-home assignment” and
 
 The supplied excerpts describe `SyntheticRoomResults.tsx` creating action context, `SurfaceRenderer.tsx` sending `metadata.a2uiAction`, `messaging.service.ts` attaching metadata to the turn, and `a2ui-action-block.ts` stating that selection does not authorize a business commitment. Treat this metadata as untrusted input. Session context can support binding after the integration establishes a trusted server-to-server transport; a session ID alone is not authentication.
 
-The agent remains unpublished. Reported visibility options are public, restricted and private; no separate unlisted option was found. Public deployment and its environment setup have not been executed. The account report showed Free and 1,000 wallet credits, but it does not establish model-specific free allowance/billing. No local Agentplace Git repository or CI workflow was found; export/download, Git connection and clean-repository reproducibility remain unverified.
+The agent was unpublished during this discovery phase. Reported visibility options are public, restricted and private; no separate unlisted option was found. Public deployment and its environment setup have not been executed. The account report showed Free and 1,000 wallet credits, but it does not establish model-specific free allowance/billing. No local Agentplace Git repository or CI workflow was found; export/download, Git connection and clean-repository reproducibility remain unverified.
 
 ## Backend consequences
 

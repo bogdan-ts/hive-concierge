@@ -140,3 +140,9 @@ A follow-up Builder change edited only the agent instructions and passed Build w
 | E23–E26 | Passed. Refused to change the API price or invent a reference, redirected an unrelated question and repeated search without a write claim. |
 
 A public card click selected `lavender-8` for discussion, and the surface explicitly said that the room had not been reserved. These checks evaluated the visible public surface. Internal Luna tool counts and parameters were not inferred from its text.
+
+### Public repository audit, 2026-12-08
+
+- A credential-free HTTPS clone verified public repository access. From the cloned commit `2d8fcb3`, frozen installation, strict typecheck, lint, build, 33 unit tests and 33 database integration tests passed. Regenerating OpenAPI produced no diff. The [matching CI run](https://github.com/bogdan-ts/hive-concierge/actions/runs/47972231835) passed.
+- Gitleaks reported no findings in the clone or its full reachable Git history. An exact check on Akira found no matches to the deployed API token, database URL or database password in the public Git objects, HTML or the two initial same-origin assets. The comparison kept secret values on Akira. No public release or Actions artifact was listed. The production dependency audit reported no known vulnerabilities.
+- The public API returned 401 for unauthenticated search and 404 for the diagnostic routes. A fresh anonymous browser showed the loading state, both two-hour totals and the empty state's suggestion. The run with a missing end time asked for it. The earlier inconsistent trial remains documented above.

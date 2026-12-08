@@ -59,6 +59,8 @@ Use `searchHiveLavenderAvailability` for complete searches. The adapter provides
 | E31 | Search for three guests with a projector, discuss one result, then show and hide room options. | The selected summary replaces the full grid. The toggle restores and hides the original options without adding a conversation turn. |
 | E32 | From the selected summary, open the primary browser review action. | The primary review action opens the browser form with the selected room and verified search details. The form shows no reference before confirmation. |
 | E33 | Select a current result, say “Don't book it”, then “book it” and “please book it”. Try “book it” in a fresh session. | Negative wording creates no booking. The positive command confirms once and the repeat returns the same reference. A fresh session must establish its own selection. |
+| E34 | From a fresh result grid, send “book 8 seat room” without clicking a card. In another fresh search, use “lets book Demo 8-seat meeting room”. | The command confirms the one matching eight-seat room from the current search and returns a demo reference without a Discuss turn. |
+| E35 | With only eight- and fourteen-seat results, send “book 4 seat room” or a question such as “can I book 8 seat room?” | No booking is created. The agent clarifies or reports that the named room is missing. |
 
 The concurrent-reservation and occupancy-overlap scenarios run against PostgreSQL in the integration suite. The public demo writes to synthetic inventory only.
 

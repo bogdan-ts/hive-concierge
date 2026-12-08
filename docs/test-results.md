@@ -176,3 +176,9 @@ One initial natural-language search misclassified December 14 as past relative t
 - Release `60307c4` passed 33 unit and 39 PostgreSQL integration tests. The deployed route required a bearer token, returned the same reference on replay and rejected a changed request.
 - Agentplace Build completed with zero errors and warnings and reported 43 passing focused tests. Preview and the anonymous published version confirmed an eight-seat booking after the standalone “book it” command and returned the existing reference for “please book it.”
 - In the published session, “Don't book it” returned price information without booking. A different session asked for a fresh search and selection. The two test bookings were verified in PostgreSQL and removed to free their slots.
+
+### Named-room booking without Discuss
+
+- Builder reported 1,481 passing server tests, a passing typecheck, and zero build errors or warnings. The booking tool still accepts no model-supplied fields.
+- Preview returned no booking when “book 4 seat room” did not match the current six-person results. In the same session, “lets book Demo 8-seat meeting room” confirmed the eight-seat room with no prior Discuss action.
+- A fresh anonymous session on the published agent confirmed the eight-seat room after “book 8 seat room.” The history contained only Home, the search, and the named booking command. Both confirmations matched the expected room, interval, group size, and quoted total in PostgreSQL. The test bookings were removed.
